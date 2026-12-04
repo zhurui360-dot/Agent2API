@@ -14,10 +14,22 @@ FROM aimodcc/agent2api:3.6.1
 # orkestr injects PORT and routes to the port the image EXPOSEs. The server reads
 # AGENT2API_PROXY_PORT first, so mirror PORT onto it. The CMD form is required:
 # ENV cannot expand another var at build time.
+#
+# AGENT2API_SELF_UPDATE=1 turns on the panel's in-place updater: it downloads the
+# signed release tarball, verifies its .sha256, swaps /usr/local/bin/agent2api-server
+# and /app/ui inside this container's writable layer, then exits — the platform
+# restarts the same container and the new version boots. Verified on orkestr: a
+# process exit is followed by an automatic restart of the *same* container
+# (name keeps the deployment id), so the swapped files survive. A redeploy
+# rebuilds from the pinned tag and drops back to the image version.
+#
+# AGENT2API_DEPLOY=docker pins container detection (the updater refuses to run
+# when it thinks it is an unmanaged foreground process).
 ENV AGENT2API_HOST=0.0.0.0 \
     AGENT2API_PROXY_HOME=/data \
     AGENT2API_UI_DIR=/app/ui \
-    AGENT2API_SELF_UPDATE=0 \
+    AGENT2API_SELF_UPDATE=1 \
+    AGENT2API_DEPLOY=docker \
     AGENT2API_CAPTCHA_ENABLED=0 \
     AGENT2API_PROXY_PORT=3065
 
