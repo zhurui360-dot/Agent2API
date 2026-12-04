@@ -1,0 +1,33 @@
+# Agent2API gateway on orkestr.
+#
+# The upstream repo builds a Rust server from source (multi-stage, ~10+ min on a
+# fast machine). orkestr's free plan caps a build at 15 minutes and gives the
+# builder little RAM, so compiling here is a coin flip. The project already
+# publishes a prebuilt multi-arch image on Docker Hub, so this Dockerfile is a
+# thin shell: pull it, pin the runtime knobs, run it.
+#
+# Upstream image facts (aimodcc/agent2api:latest):
+#   ENTRYPOINT /usr/local/bin/agent2api-server
+#   EXPOSE     3065, AGENT2API_PROXY_HOME=/data (declared VOLUME), UI at /app/ui
+FROM aimodcc/agent2api:3.6.1
+
+# orkestr injects PORT and routes to the port the image EXPOSEs. The server reads
+# AGENT2API_PROXY_PORT first, so mirror PORT onto it. The CMD form is required:
+# ENV cannot expand another var at build time.
+ENV AGENT2API_HOST=0.0.0.0 \
+    AGENT2API_PROXY_HOME=/data \
+    AGENT2API_UI_DIR=/app/ui \
+    AGENT2API_SELF_UPDATE=0 \
+    AGENT2API_CAPTCHA_ENABLED=0 \
+    AGENT2API_PROXY_PORT=3065
+
+# Data lives in the image's declared /data volume so a redeploy keeps the SQLite
+# db (providers, keys, panel admin) instead of reseeding from env on every boot.
+VOLUME ["/data"]
+
+EXPOSE 3065
+
+# orkestr hands the app a PORT and health-checks that port. The server only
+# honours AGENT2API_PROXY_PORT, so bridge the two: a platform-provided PORT wins,
+# otherwise fall back to the baked 3065 that the image EXPOSEs.
+ENTRYPOINT ["/bin/sh", "-c", "if [ -n \"$PORT\" ]; then export AGENT2API_PROXY_PORT=\"$PORT\"; fi; exec /usr/local/bin/agent2api-server"]
