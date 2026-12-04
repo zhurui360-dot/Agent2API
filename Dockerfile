@@ -6,10 +6,15 @@
 # publishes a prebuilt multi-arch image on Docker Hub, so this Dockerfile is a
 # thin shell: pull it, pin the runtime knobs, run it.
 #
-# Upstream image facts (aimodcc/agent2api:latest):
+# Upstream image facts (aimodcc/agent2api):
 #   ENTRYPOINT /usr/local/bin/agent2api-server
 #   EXPOSE     3065, AGENT2API_PROXY_HOME=/data (declared VOLUME), UI at /app/ui
-FROM aimodcc/agent2api:3.6.1
+#
+# Keep this tag >= the version actually running. The in-place updater below
+# migrates the SQLite schema forward and the old binary refuses to open a newer
+# schema ("库 schema 版本（43）高于当前程序（38）"), so a redeploy pinned to an
+# older tag crash-loops and orkestr keeps the previous container live.
+FROM aimodcc/agent2api:3.6.2-beta.3
 
 # orkestr injects PORT and routes to the port the image EXPOSEs. The server reads
 # AGENT2API_PROXY_PORT first, so mirror PORT onto it. The CMD form is required:
