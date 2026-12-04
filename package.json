@@ -1,0 +1,13 @@
+{
+  "name": "agent2api-pxxl",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Pxxl launcher that runs the official Agent2API server build",
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "scripts": {
+    "start": "node start.mjs"
+  }
+}

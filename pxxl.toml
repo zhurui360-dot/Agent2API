@@ -1,0 +1,10 @@
+version = 1
+
+[build]
+language = "javascript"
+runtime = "node"
+packageManager = "npm"
+installCommand = "npm install --no-audit --no-fund"
+startCommand = "node start.mjs"
+port = 3000
+nodeVersion = "22"
